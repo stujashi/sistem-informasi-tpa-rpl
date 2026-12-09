@@ -1,0 +1,136 @@
+// Skema Prisma — Sistem Informasi TPA
+// Disusun mengacu langsung pada docs/model-data.md dan docs/gambar/SRS.md
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+enum Peran {
+  PENGURUS_TPA
+  PENGAJAR
+  ORANG_TUA
+}
+
+enum StatusIuran {
+  LUNAS
+  BELUM_LUNAS
+}
+
+enum StatusPresensi {
+  HADIR
+  TIDAK_HADIR
+  SAKIT
+  IZIN
+}
+
+enum StatusHafalan {
+  LANCAR
+  MENGULANG
+}
+
+enum PemicuCadangan {
+  TERJADWAL
+  MANUAL
+}
+
+enum StatusCadangan {
+  TERSIMPAN
+  GAGAL
+}
+
+model Pengguna {
+  id                       Int       @id @default(autoincrement())
+  identifier               String    @unique
+  kataSandiHash            String
+  peran                    Peran
+  persetujuanDataDisetujui Boolean   @default(false)
+  tanggalPersetujuan       DateTime?
+  createdAt                DateTime  @default(now())
+
+  santriList Santri[]
+}
+
+model TahunAjaran {
+  id    Int     @id @default(autoincrement())
+  nama  String  @unique
+  aktif Boolean @default(false)
+
+  santriList Santri[]
+}
+
+model Santri {
+  id              Int      @id @default(autoincrement())
+  namaLengkap     String
+  asal            String
+  alamat          String
+  alasanMasuk     String
+  nomorWaOrangTua String
+  tahunAjaranId   Int
+  orangTuaId      Int
+  createdAt       DateTime @default(now())
+
+  tahunAjaran  TahunAjaran    @relation(fields: [tahunAjaranId], references: [id])
+  orangTua     Pengguna       @relation(fields: [orangTuaId], references: [id])
+  iuranBulanan IuranBulanan[]
+  presensi     Presensi[]
+  logHafalan   LogHafalan[]
+
+  @@index([tahunAjaranId])
+  @@index([orangTuaId])
+}
+
+model IuranBulanan {
+  id               Int         @id @default(autoincrement())
+  santriId         Int
+  bulan            String // Format YYYY-MM (contoh: 2026-11)
+  status           StatusIuran @default(BELUM_LUNAS)
+  tanggalPembaruan DateTime?
+
+  santri Santri @relation(fields: [santriId], references: [id])
+
+  @@unique([santriId, bulan])
+  @@index([bulan])
+}
+
+model Presensi {
+  id        Int            @id @default(autoincrement())
+  santriId  Int
+  tanggal   String // Format YYYY-MM-DD (WIB)
+  status    StatusPresensi @default(HADIR)
+  updatedAt DateTime       @updatedAt
+
+  santri Santri @relation(fields: [santriId], references: [id])
+
+  @@unique([santriId, tanggal])
+  @@index([tanggal])
+}
+
+model LogHafalan {
+  id          Int           @id @default(autoincrement())
+  santriId    Int
+  tanggal     String // Format YYYY-MM-DD (WIB)
+  surahJilid  String
+  ayatHalaman String
+  status      StatusHafalan
+  createdAt   DateTime      @default(now())
+
+  santri Santri @relation(fields: [santriId], references: [id])
+
+  @@index([santriId, tanggal])
+}
+
+model ArsipCadangan {
+  id               Int            @id @default(autoincrement())
+  kodeArsip        String         @unique // Format BKP-YYYYMMDD-HHmm
+  waktuPencadangan DateTime
+  pemicu           PemicuCadangan
+  cakupanData      String         @default("Santri, Iuran, Presensi, Hafalan")
+  status           StatusCadangan
+  namaBerkas       String?
+  keteranganGagal  String?
+}

@@ -1,0 +1,34 @@
+# Dependensi
+/node_modules
+/.pnp
+.pnp.*
+
+# Next.js
+/.next/
+/out/
+/build
+
+# Variabel lingkungan lokal
+.env
+.env.local
+.env.*.local
+
+# Database SQLite lokal
+prisma/*.db
+prisma/*.db-journal
+prisma/*.db-shm
+prisma/*.db-wal
+
+# Arsip cadangan lokal
+backups/*.json
+backups/*.csv
+
+# Pengujian
+/coverage
+/playwright-report
+/test-results
+
+# Sistem & editor
+.DS_Store
+*.tsbuildinfo
+next-env.d.ts
